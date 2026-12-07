@@ -1,6 +1,7 @@
 #include <Server.hpp>
 #include <iostream>
 #include <sstream>
+#include <exception>
 
 int	parsePort(std::string portValue)
 {

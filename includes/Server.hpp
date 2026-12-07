@@ -10,7 +10,11 @@ class Server
 		std::string	_password;
 		int			_socketfd;
 
+		Server(const Server& other);
+		Server& operator=(const Server& other);
+
 		void	initSocket();
+		void	listenPort();
 
 	public:
 		Server(int port, const std::string& password);

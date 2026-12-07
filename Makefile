@@ -2,7 +2,7 @@ NAME = ircserv
 
 CXX = c++
 
-CXXFLAGS = -Wall -Werror -Wextra -Iinclude -std=c++98
+CXXFLAGS = -Wall -Werror -Wextra -Iinclude -std=c++98 -g
 
 INCDIR = includes/
 SRCDIR = src/
