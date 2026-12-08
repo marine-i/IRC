@@ -1,4 +1,5 @@
-#include <Server.hpp>
+#include "../includes/Client.hpp"
+#include "../includes/Server.hpp"
 #include <iostream>
 #include <sstream>
 #include <exception>
@@ -36,6 +37,7 @@ void	checkPassword(std::string passwordValue)
 
 int main(int ac, char **av)
 {
+	main_user(av);
 	try
 	{
 		if (ac != 3)
