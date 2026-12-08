@@ -17,7 +17,6 @@ Server::~Server(){};
 void	Server::initSocket()
 {
 	struct sockaddr_in sa;
-	int	status;
 
 	sa.sin_family = AF_INET;
 	sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK); // La fonction htonl() convertit un entier non signé hostlong depuis l'ordre des octets de l'hôte vers celui du réseau. 
@@ -28,10 +27,15 @@ void	Server::initSocket()
 		throw std::runtime_error("[Server] Can't creat a socket");
 	std::cout << "[Server] Created server socket fd: " << this->_socketfd << std::endl;
 
+	int opt = 1;
+	int sockopt = setsockopt(this->_socketfd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)); // modifie les options de la socket, permet de reutiliser le meme port si on redemarre le server
+	if (sockopt == -1)
+		throw std::runtime_error("[Server] Setsockopt error");
+
 	if (fcntl(this->_socketfd, F_SETFL, O_NONBLOCK) == -1) //modifie la socket pour permettre les appels non bloquant
 		throw std::runtime_error("[Server] fcntl error");
 
-	status = bind(this->_socketfd, (struct sockaddr *)&sa, sizeof(sa)); // affect la socket du server a la struct sockaddr
+	int status = bind(this->_socketfd, (struct sockaddr *)&sa, sizeof(sa)); // affect la socket du server a la struct sockaddr
 	if (status == -1)
 		throw std::runtime_error(std::string("[Server] Bind error: ") + strerror(errno));
 	std::cout << "[Server] Bound socket to localhost port " << this->_port<< std::endl;
