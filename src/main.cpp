@@ -2,6 +2,7 @@
 #include <iostream>
 #include <sstream>
 #include <exception>
+#include <csignal>
 
 int	parsePort(std::string portValue)
 {
