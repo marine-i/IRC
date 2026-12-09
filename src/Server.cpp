@@ -6,11 +6,26 @@
 #include <netinet/in.h>
 #include <unistd.h>
 #include <fcntl.h>
- #include <string>
- #include <cerrno>
+#include <string>
+#include <cerrno>
+#include <csignal>
+
+volatile sig_atomic_t	g_signal = 1;
 
 Server::Server(int port, const std::string& password) : _port(port), _password(password), _socketfd(-1){};
-Server::~Server(){};
+
+Server::~Server()
+{
+	for (size_t i = 0; i < _pollFds.size(); i++)
+	{
+		if (_pollFds[i].fd >= 0 && _pollFds[i].fd != _socketfd)
+			close(_pollFds[i].fd);
+	}
+	if (_socketfd >= 0)
+		close(_socketfd);
+
+	std::cout << "[Server] byyyyyyyy " << std::endl;
+}
 
 void	Server::initSocket()
 {
@@ -75,12 +90,18 @@ void	Server::handlePoll()
 	_pollfds.events = POLLIN;
 	_pollFds.push_back(_pollfds);
 
-	while (1)
+	while (g_signal)
 	{
 		int status = poll(&_pollFds[0], _pollFds.size(), -1);
 
-		if (status < 0)
-			throw std::runtime_error("erreur poll");
+		if (!g_signal)
+			break;
+
+		if (status == -1)
+			throw std::runtime_error("[Server] Poll error");
+
+		if (status == 0)
+			continue;
 
 		size_t nbFds =  _pollFds.size();
 		for (size_t i = 0; i < nbFds; i++)
@@ -93,8 +114,16 @@ void	Server::handlePoll()
 	}
 }
 
+void	handleSignal(int signal)
+{
+	(void)signal;
+	g_signal = 0;
+}
+
 void	Server::run()
 {
+	signal(SIGINT, handleSignal);
+	signal(SIGQUIT, SIG_IGN);
 	initSocket();
 	listenPort();
 	handlePoll();
