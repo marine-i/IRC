@@ -38,26 +38,27 @@ void	checkPassword(std::string passwordValue)
 int main(int ac, char **av)
 {
 	main_user(av);
-	try
-	{
-		if (ac != 3)
-		{
-			std::cerr << "Error : ./ircserv port password" << std::endl;
-			return 1;
-		}
+	(void) ac;
+	// try
+	// {
+	// 	if (ac != 3)
+	// 	{
+	// 		std::cerr << "Error : ./ircserv port password" << std::endl;
+	// 		return 1;
+	// 	}
 
-		int port = parsePort(av[1]);
+	// 	int port = parsePort(av[1]);
 
-		std::string	password(av[2]);
-		checkPassword(password);
+	// 	std::string	password(av[2]);
+	// 	checkPassword(password);
 	
-		Server server(port, password);
-		server.run();
-	}
-	catch(const std::exception& e)
-	{
-		std::cerr << e.what() << '\n';
-		return 1;
-	}
+	// 	Server server(port, password);
+	// 	server.run();
+	// }
+	// catch(const std::exception& e)
+	// {
+	// 	std::cerr << e.what() << '\n';
+	// 	return 1;
+	// }
 	return 0;
 }

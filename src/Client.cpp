@@ -1,23 +1,48 @@
 #include "../includes/Client.hpp"
 
+#include <sstream>
+#include <iostream>
+#include <vector>
+#include <string>
+#include <cstring>
+#include <algorithm>
+#include <cctype>
+
 // split command
-std::vector<std::string> split_cmds(std::string av)
+std::vector<std::string> split_cmds(const std::string &av)
 {
-    std::vector<std::string> cmds;
-    std::stringstream ss(av);
-    std::string cmd;
-    int i = 0;
+     std::vector<std::string> cmds;
+    std::string ss(av);
+    size_t i = 0;
 
-    // char delimiter;
-
-    while (getline(ss, cmd, ' ')) 
+    if (ss[0] == '\0')
     {
-        cmds.push_back(cmd);
-        i++;
-        if (i == 512)
+        cmds.pop_back();
+        return (cmds);
+    }
+    while (i < ss.size())
+    {
+        size_t cut = ss.find(' ', i);
+        if (cut == 0)
         {
             cmds.pop_back();
+            return (cmds);
         }
+        while (ss[i] == ' ')
+            i++;
+        if (cut != i)
+            cut = i;
+        cmds.push_back(ss);
+        if (ss[i] == ':' && cmds.empty())
+        {
+            cmds.push_back(ss.substr(i + 1));
+        }
+        i++;
+        // if (i == 512)
+        // {
+        //         cmds.pop_back();
+        // }
+        
     }
     return cmds;
 }
@@ -44,32 +69,39 @@ int exec_cmds(std::string main_cmd)
 int add_cmds(std::vector<std::string> cmds)
 {
     // prefix
-    if (exec_cmds(cmds[0]) == -1)
+    if (exec_cmds(cmds[0]) == 1)
     {
         std::string first_cmd = cmds[0];
+        std::cout<<first_cmd;
         //CMD
         std::string main_cmd = cmds[1];
+        std::cout<<main_cmd;
         // param
         std::string params = cmds[2];
+        std::cout<<params;
         // last param
         std::string last_params = cmds[3];
+        std::cout<<last_params;
         // space?
-        return (-1);
+        return (1);
     }
     else 
     {
         //CMD
         std::string main_cmd = cmds[0];
+        std::cout<<main_cmd;
         // param
         std::string params = cmds[1];
+        std::cout<<params;
         // last param
         std::string last_params = cmds[2];
+        std::cout<<last_params;
         return(0);
     }
     
 }
 
-// stock user information
+    // stock user information
 void    user_list()
 {
     std::vector<std::string> user;
@@ -92,16 +124,16 @@ void user_register()
 }
 void quit_cmd()
 {
-
+    // quit 
 }
 void privmsg()
 {
-
+    // private message 
 }
 
 void join()
 {
-
+    // join channel
 }
 void part()
 {
@@ -133,23 +165,24 @@ void error()
 // recuperer ca et les stocker et ajouter une duree de vie 
 // ne pas faire de buffer partager
 
-void    user_cmd(std::vector<std::string> cmds, int i)
+void    user_cmd(std::vector<std::string> cmds, size_t i)
 {
-    if (exec_cmds(cmds[i]) == 0)
+    size_t nb = exec_cmds(cmds[i]);
+    if ( nb == 0)
         privmsg();
-    else if (exec_cmds(cmds[i]) == 1)
+    else if (nb == 1)
         join();
-    else if (exec_cmds(cmds[i]) == 2)
+    else if (nb == 2)
         part();
-    else if (exec_cmds(cmds[i]) == 3)
+    else if (nb == 3)
         quit_cmd();
-    else if (exec_cmds(cmds[i]) == 4)
+    else if (nb == 4)
         kick();
-    else if (exec_cmds(cmds[i]) == 5)
+    else if (nb == 5)
         invite();
-    else if (exec_cmds(cmds[i]) == 6)
+    else if (nb == 6)
         topic();
-    else if (exec_cmds(cmds[i]) == 7)
+    else if (nb == 7)
         mode();
     else
         error();
@@ -201,3 +234,8 @@ void main_user(char **av)
 
 // 8. Tester l'ensemble
 // Teste avec plusieurs clients à la fois. Avec nc, utilise Ctrl+D pour envoyer une commande en plusieurs morceaux. Coupe aussi une connexion au milieu d'une commande, puis lance Valgrind.
+
+
+
+
+

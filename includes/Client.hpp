@@ -7,21 +7,30 @@
 #include <string>
 #include <cstring>
 #include <algorithm>
+#include <cctype>
 
-std::vector<std::string> split_cmds(std::string av);
-int exec_cmds(std::string main_cmd);
-int add_cmds(std::vector<std::string> cmds);
+
+struct Message
+{
+    std::string                 prefix;
+    // std::string                 upper_cmds;
+    std::vector<std::string>    cmds;
+};
+std::vector<std::string> split_cmds(const std::string &av);
+int     exec_cmds(std::string main_cmd);
+int     add_cmds(std::vector<std::string> cmds);
 void    user_list();
-void user_register();
-void quit_cmd();
-void privmsg();
-void join();
-void part();
-void kick();
-void invite();
-void mode();
-void topic();
-void error();
+void    user_register();
+void    quit_cmd();
+void    privmsg();
+void    join();
+void    part();
+void    kick();
+void    invite();
+void     mode();
+void    topic();
+void    error();
 void    user_cmd(std::vector<std::string> cmds, int i);
-void main_user(char **av);
+void    main_user(char **av);
+
 #endif
