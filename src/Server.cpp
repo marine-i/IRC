@@ -1,3 +1,5 @@
+#include "../includes/Client.hpp"
+#include "../includes/Channel.hpp"
 #include "../includes/Server.hpp"
 
 #include <iostream>
@@ -9,44 +11,46 @@
 #include <string>
 #include <cerrno>
 #include <csignal>
+#include <cstring>
 
 volatile sig_atomic_t	g_signal = 1;
 
-Server::Server(int port, const std::string& password) : _port(port), _password(password), _socketfd(-1){};
+Server::Server(int port, const std::string& password) : _port(port), _password(password), _serverFd(-1){};
 
 Server::~Server()
 {
 	for (size_t i = 0; i < _pollFds.size(); i++)
 	{
-		if (_pollFds[i].fd >= 0 && _pollFds[i].fd != _socketfd)
+		if (_pollFds[i].fd >= 0 && _pollFds[i].fd != _serverFd)
 			close(_pollFds[i].fd);
 	}
-	if (_socketfd >= 0)
-		close(_socketfd);
+	if (_serverFd >= 0)
+		close(_serverFd);
 
 	std::cout << "[Server] byyyyyyyy " << std::endl;
 }
 
-void	Server::initSocket()
+void	Server::initServer()
 {
-	_sockadrr.sin_family = AF_INET;
-	_sockadrr.sin_addr.s_addr = htonl(INADDR_LOOPBACK); // La fonction htonl() convertit un entier non signé hostlong depuis l'ordre des octets de l'hôte vers celui du réseau. 
-	_sockadrr.sin_port = htons(this->_port); // convertit un entier court non signé hostshort depuis l'ordre des octets de l'hôte vers celui du réseau.
+	std::memset(&_serverAdrr, 0, sizeof(_serverAdrr));
+	_serverAdrr.sin_family = AF_INET;
+	_serverAdrr.sin_addr.s_addr = htonl(INADDR_LOOPBACK); // La fonction htonl() convertit un entier non signé hostlong depuis l'ordre des octets de l'hôte vers celui du réseau. 
+	_serverAdrr.sin_port = htons(this->_port); // convertit un entier court non signé hostshort depuis l'ordre des octets de l'hôte vers celui du réseau.
 
-	this->_socketfd = socket(_sockadrr.sin_family, SOCK_STREAM, 0);
-	if (this->_socketfd == -1)
+	this->_serverFd = socket(_serverAdrr.sin_family, SOCK_STREAM, 0);
+	if (this->_serverFd == -1)
 		throw std::runtime_error("[Server] Can't creat a socket");
-	std::cout << "[Server] Created server socket fd: " << this->_socketfd << std::endl;
+	std::cout << "[Server] Created server socket fd: " << this->_serverFd << std::endl;
 
 	int opt = 1;
-	int sockopt = setsockopt(this->_socketfd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)); // modifie les options de la socket, permet de reutiliser le meme port si on redemarre le server
+	int sockopt = setsockopt(this->_serverFd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)); // modifie les options de la socket, permet de reutiliser le meme port si on redemarre le server
 	if (sockopt == -1)
 		throw std::runtime_error("[Server] Setsockopt error");
 
-	if (fcntl(this->_socketfd, F_SETFL, O_NONBLOCK) == -1) //modifie la socket pour permettre les appels non bloquant
+	if (fcntl(this->_serverFd, F_SETFL, O_NONBLOCK) == -1) //modifie la socket pour permettre les appels non bloquant
 		throw std::runtime_error("[Server] fcntl error");
 
-	int status = bind(this->_socketfd, (struct sockaddr *)&_sockadrr, sizeof(_sockadrr)); // affect la socket du server a la struct sockaddr
+	int status = bind(this->_serverFd, (struct sockaddr *)&_serverAdrr, sizeof(_serverAdrr)); // affect la socket du server a la struct sockaddr
 	if (status == -1)
 		throw std::runtime_error("[Server] Bind error");
 	std::cout << "[Server] Bound socket to localhost port " << this->_port<< std::endl;
@@ -54,16 +58,14 @@ void	Server::initSocket()
 
 void	Server::listenPort()
 {
-	if (listen(this->_socketfd, 10) != 0)
+	if (listen(this->_serverFd, 10) != 0)
 		throw std::runtime_error("[Server] Listen error"); 
 	std::cout << "[Server] Listening on port " << this->_port<< std::endl;
 }
 
 void	Server::acceptNewConnection()
 {
-	int	clientFd;
-
-	clientFd = accept(_socketfd, NULL, NULL);
+	int	clientFd = accept(_serverFd, NULL, NULL);
 	if (clientFd == -1)
 	{
 		std::cerr << "[Server] Accept error" << std::endl;
@@ -77,17 +79,79 @@ void	Server::acceptNewConnection()
 		return ;
 	}
 
-	_pollfds.fd = clientFd;
-	_pollfds.events = POLLIN;
-	_pollFds.push_back(_pollfds);
+	// Ajouter Client a map
+	// Client	newClient(clientFd);
+	// _clients[clientFd] = newClient;
+
+	pollfd	newClientPollFd;
+	newClientPollFd.fd = clientFd;
+	newClientPollFd.events = POLLIN;
+	newClientPollFd.revents = 0;
+	_pollFds.push_back(newClientPollFd);
 
 	std::cout << "[Server] New client connected on fd: " << clientFd << std::endl;
+
 }
+
+void	Server::recvMessage(int fd)
+{
+	char	buffer[BUFSIZE];
+
+	int	bytesRead = recv(fd, buffer, BUFSIZE, 0);
+	if (bytesRead == -1)
+	{
+		std::cerr << "[Server] Recv error\n";
+		disconnectClient(fd);
+		return;
+	}
+	else if (bytesRead == 0) // deconnection
+	{
+		disconnectClient(fd);
+		return;
+	}
+	else
+	{
+		std::string message(buffer, bytesRead);
+		std::cout << "[Server] Message received from client fd " << fd << " : " << message;
+	}
+}
+
+void	Server::disconnectClient(int fd)
+{
+	if (fd < 0 || fd == _serverFd)
+		return ;
+
+	for (size_t i = 0; i < _pollFds.size(); i++)
+	{
+		if (fd == _pollFds[i].fd)
+		{
+			close(fd);
+			_pollFds[i].fd = -1;
+			std::cout << "[Server] Client fd " << fd << " is disconneted\n";
+			return;
+		}
+	}
+}
+
+void Server::removeDisconnectedClients()
+{
+	std::vector<pollfd>::iterator it = _pollFds.begin();
+
+	while(it != _pollFds.end())
+	{
+		if (it->fd == -1)
+			it = _pollFds.erase(it);
+		else
+			it++;
+	}
+}
+
 
 void	Server::handlePoll()
 {
-	_pollfds.fd = _socketfd;
+	_pollfds.fd = _serverFd;
 	_pollfds.events = POLLIN;
+	_pollfds.revents = 0;
 	_pollFds.push_back(_pollfds);
 
 	while (g_signal)
@@ -108,9 +172,12 @@ void	Server::handlePoll()
 		{
 			if ((_pollFds[i].revents & POLLIN) != 1) // socket pas prete a etre lu
 				continue ;
-			else if (_pollFds[i].fd == _socketfd) // ecoute le server
+			else if (_pollFds[i].fd == _serverFd) // ecoute le server
 				acceptNewConnection();
+			else
+				recvMessage(_pollFds[i].fd);
 		}
+		removeDisconnectedClients();
 	}
 }
 
@@ -124,8 +191,7 @@ void	Server::run()
 {
 	signal(SIGINT, handleSignal);
 	signal(SIGQUIT, SIG_IGN);
-	initSocket();
+	initServer();
 	listenPort();
 	handlePoll();
-
 }

@@ -1,28 +1,38 @@
 #ifndef SERVER_HPP
 #define SERVER_HPP
 
+#define BUFSIZE 1024
+
 #include <string>
 #include <poll.h>
 #include <vector>
+#include <map>
 #include <netinet/in.h>
+
+class Client;
 
 class Server
 {
 	private:
-		int			_port;
-		std::string	_password;
-		int			_socketfd;
-		sockaddr_in	_sockadrr;
-		pollfd		_pollfds;
-		std::vector<pollfd> _pollFds;
+		int						_port;
+		std::string				_password;
+		int						_serverFd;
+		sockaddr_in				_serverAdrr;
+		pollfd					_pollfds;
+		std::vector<pollfd>		_pollFds;
+		// std::map<int, Client>	_clients;
 
 		Server(const Server& other);
 		Server& operator=(const Server& other);
 
-		void	initSocket();
+		void	initServer();
 		void	listenPort();
 		void	handlePoll();
 		void	acceptNewConnection();
+		void	recvMessage(int fd);
+		void	disconnectClient(int fd);
+		void	removeDisconnectedClients();
+
 
 	public:
 		Server(int port, const std::string& password);
