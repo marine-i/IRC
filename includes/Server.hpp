@@ -20,7 +20,7 @@ class Server
 		sockaddr_in				_serverAdrr;
 		pollfd					_pollfds;
 		std::vector<pollfd>		_pollFds;
-		// std::map<int, Client>	_clients;
+		std::map<int, Client>	_clients;
 
 		Server(const Server& other);
 		Server& operator=(const Server& other);
@@ -33,7 +33,8 @@ class Server
 		void	disconnectClient(int fd);
 		void	removeDisconnectedClients();
 		void	handleMessage(int fd, std::string& msg);
-
+		void	setPollout(int fd, bool enable);
+		void	sendMessage(int fd);
 
 	public:
 		Server(int port, const std::string& password);

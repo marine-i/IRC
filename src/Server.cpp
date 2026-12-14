@@ -80,8 +80,8 @@ void	Server::acceptNewConnection()
 	}
 
 	// Ajouter Client a map
-	// Client	newClient(clientFd);
-	// _clients.insert(std::make_pair(clientFd, newClient));
+	Client	newClient(clientFd);
+	_clients.insert(std::make_pair(clientFd, newClient));
 
 	pollfd	newClientPollFd;
 	newClientPollFd.fd = clientFd;
@@ -93,26 +93,83 @@ void	Server::acceptNewConnection()
 
 }
 
-// void	Server::handleMessage(int fd, std::string& msg)
-// {
-// 	std::string	cmd;
-// 	std::size_t	limit;
+void	Server::setPollout(int fd, bool enable)
+{
+	if (fd < 0 || fd == _serverFd)
+		return;
+	
+	for (size_t i = 0; i < _pollFds.size(); i++)
+	{
+		if (fd == _pollFds[i].fd)
+		{
+			if(enable)
+				_pollFds[i].events = POLLIN | POLLOUT;
+			else
+				_pollFds[i].events = POLLIN;
+			return;
+		}
+	}
+}
 
-// 	while ((limit = msg.find("\r\n")) != std::string::npos)
-// 	{
-// 		if (limit > 510)
-// 		{
-// 			disconnectClient(fd);
-// 			return;
-// 		}
-// 		cmd = msg.substr(0, limit);
-// 		msg.erase(0, limit + 2);
-// 		if (cmd.empty())
-// 			continue;
-// 		std::cout << cmd << std::endl; // a retirer et envoie a client pour gerer la commande 
-// 	}
-// }
+void	Server::sendMessage(int fd)
+{
+	std::map<int, Client>::iterator it;
+	it = _clients.find(fd);
 
+	if (it != _clients.end())
+	{
+		std::string& sendMsg = it->second.getSendBuffer();
+		if (sendMsg.empty())
+		{
+			setPollout(fd, false);
+			return;
+		}
+		ssize_t bytesSent = send(fd, sendMsg.c_str(), sendMsg.size(), 0);
+		if (bytesSent == -1)
+		{
+			std::cerr << "[Server] Failed to send message\n";
+			disconnectClient(fd);
+			return;
+		}
+		if (bytesSent > 0)
+			sendMsg.erase(0, bytesSent);
+		if (sendMsg.empty())
+		{
+			setPollout(fd, false);
+			return;
+		}
+	}
+
+}
+
+void	Server::handleMessage(int fd, std::string& msg)
+{
+	std::string	cmd;
+	std::size_t	limit;
+
+	while ((limit = msg.find("\r\n")) != std::string::npos)
+	{
+		if (limit > 510)
+		{
+			disconnectClient(fd);
+			return;
+		}
+		cmd = msg.substr(0, limit);
+		msg.erase(0, limit + 2);
+		if (cmd.empty())
+			continue;
+		
+		std::cout << "[Server] Message reçu: " << cmd << std::endl; // a retirer et envoie a client pour gerer la commande 
+		std::map<int, Client>::iterator it;
+		it = _clients.find(fd);
+		if (!it->second.getAuth())
+		{
+			it->second.modifAuth();
+			it->second.getSendBuffer() += "Welcome to IRC serv !\r\n";
+			setPollout(fd, true);
+		}
+	}
+}
 
 void	Server::recvMessage(int fd)
 {
@@ -133,17 +190,17 @@ void	Server::recvMessage(int fd)
 	else
 	{
 		std::string message(buffer, bytesRead);
-		// std::map<int, Client>::iterator it;
-		// it = _clients.find(fd);
+		std::map<int, Client>::iterator it;
+		it = _clients.find(fd);
 
-		// if (it != _clients.end())
-		// {
-		// 	it->second.getRecvBuffer() += message;
-		// 	handleMessage(fd, it->second.getRecvBuffer());
+		if (it != _clients.end())
+		{
+			it->second.getRecvBuffer() += message;
+			handleMessage(fd, it->second.getRecvBuffer());
 			
-		// 	// std::cout << "ici c'est le fd: " << it->second.getRecvBuffer() << std::endl;
-		// 	// std::cout << "[Server] Message received from client fd " << fd << " : " << message;
-		// }
+			// std::cout << "ici c'est le fd: " << it->second.getRecvBuffer() << std::endl;
+			// std::cout << "[Server] Message received from client fd " << fd << " : " << message;
+		}
 	}
 }
 
@@ -157,7 +214,7 @@ void	Server::disconnectClient(int fd)
 		if (fd == _pollFds[i].fd)
 		{
 			close(fd);
-			// _clients.erase(fd);
+			_clients.erase(fd);
 			_pollFds[i].fd = -1;
 			std::cout << "[Server] Client fd " << fd << " is disconneted\n";
 			return;
@@ -211,6 +268,8 @@ void	Server::handlePoll()
 			}
 			else if (_pollFds[i].revents & (POLLHUP | POLLERR | POLLNVAL))
 				disconnectClient(_pollFds[i].fd);
+			if (_pollFds[i].fd >= 0 && (_pollFds[i].revents & POLLOUT))
+				sendMessage(_pollFds[i].fd);
 		}
 		removeDisconnectedClients();
 	}
@@ -226,6 +285,7 @@ void	Server::run()
 {
 	signal(SIGINT, handleSignal);
 	signal(SIGQUIT, SIG_IGN);
+	signal(SIGPIPE, SIG_IGN);
 	initServer();
 	listenPort();
 	handlePoll();
