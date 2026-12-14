@@ -81,7 +81,7 @@ void	Server::acceptNewConnection()
 
 	// Ajouter Client a map
 	// Client	newClient(clientFd);
-	// _clients[clientFd] = newClient;
+	// _clients.insert(std::make_pair(clientFd, newClient));
 
 	pollfd	newClientPollFd;
 	newClientPollFd.fd = clientFd;
@@ -93,11 +93,32 @@ void	Server::acceptNewConnection()
 
 }
 
+// void	Server::handleMessage(int fd, std::string& msg)
+// {
+// 	std::string	cmd;
+// 	std::size_t	limit;
+
+// 	while ((limit = msg.find("\r\n")) != std::string::npos)
+// 	{
+// 		if (limit > 510)
+// 		{
+// 			disconnectClient(fd);
+// 			return;
+// 		}
+// 		cmd = msg.substr(0, limit);
+// 		msg.erase(0, limit + 2);
+// 		if (cmd.empty())
+// 			continue;
+// 		std::cout << cmd << std::endl; // a retirer et envoie a client pour gerer la commande 
+// 	}
+// }
+
+
 void	Server::recvMessage(int fd)
 {
 	char	buffer[BUFSIZE];
 
-	int	bytesRead = recv(fd, buffer, BUFSIZE, 0);
+	ssize_t	bytesRead = recv(fd, buffer, BUFSIZE, 0);
 	if (bytesRead == -1)
 	{
 		std::cerr << "[Server] Recv error\n";
@@ -112,7 +133,17 @@ void	Server::recvMessage(int fd)
 	else
 	{
 		std::string message(buffer, bytesRead);
-		std::cout << "[Server] Message received from client fd " << fd << " : " << message;
+		// std::map<int, Client>::iterator it;
+		// it = _clients.find(fd);
+
+		// if (it != _clients.end())
+		// {
+		// 	it->second.getRecvBuffer() += message;
+		// 	handleMessage(fd, it->second.getRecvBuffer());
+			
+		// 	// std::cout << "ici c'est le fd: " << it->second.getRecvBuffer() << std::endl;
+		// 	// std::cout << "[Server] Message received from client fd " << fd << " : " << message;
+		// }
 	}
 }
 
@@ -126,6 +157,7 @@ void	Server::disconnectClient(int fd)
 		if (fd == _pollFds[i].fd)
 		{
 			close(fd);
+			// _clients.erase(fd);
 			_pollFds[i].fd = -1;
 			std::cout << "[Server] Client fd " << fd << " is disconneted\n";
 			return;
@@ -170,12 +202,15 @@ void	Server::handlePoll()
 		size_t nbFds =  _pollFds.size();
 		for (size_t i = 0; i < nbFds; i++)
 		{
-			if ((_pollFds[i].revents & POLLIN) != 1) // socket pas prete a etre lu
-				continue ;
-			else if (_pollFds[i].fd == _serverFd) // ecoute le server
-				acceptNewConnection();
-			else
-				recvMessage(_pollFds[i].fd);
+			if ((_pollFds[i].revents & POLLIN) )
+			{
+				if (_pollFds[i].fd == _serverFd) // ecoute le server
+					acceptNewConnection();
+				else
+					recvMessage(_pollFds[i].fd);
+			}
+			else if (_pollFds[i].revents & (POLLHUP | POLLERR | POLLNVAL))
+				disconnectClient(_pollFds[i].fd);
 		}
 		removeDisconnectedClients();
 	}

@@ -8,7 +8,7 @@ INCDIR = includes/
 SRCDIR = src/
 OBJDIR = obj/
 
-HEADERS = $(INCDIR)Server.hpp
+HEADERS = $(INCDIR)Server.hpp $(INCDIR)Client.hpp
 
 SRCS = main.cpp Server.cpp
 
