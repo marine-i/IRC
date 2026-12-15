@@ -1,13 +1,5 @@
 #include "../includes/Client.hpp"
 
-#include <sstream>
-#include <iostream>
-#include <vector>
-#include <string>
-#include <cstring>
-#include <algorithm>
-#include <cctype>
-
 // split command
 std::vector<std::string> split_cmds(const std::string &av)
 {
@@ -16,34 +8,32 @@ std::vector<std::string> split_cmds(const std::string &av)
     size_t i = 0;
 
     if (ss[0] == '\0')
-    {
-        cmds.pop_back();
         return (cmds);
-    }
+    i = 0;
     while (i < ss.size())
     {
-        size_t cut = ss.find(' ', i);
-        if (cut == 0)
+        while (i < ss.size() && ss[i] == ' ')
         {
-            cmds.pop_back();
-            return (cmds);
-        }
-        while (ss[i] == ' ')
             i++;
-        if (cut != i)
-            cut = i;
-        cmds.push_back(ss);
-        if (ss[i] == ':' && cmds.empty())
+            if (i == ss.size())
+                return (cmds);
+        }
+        size_t cut = ss.find(' ', i);
+        if (ss[i] == ':' && !cmds.empty())
         {
             cmds.push_back(ss.substr(i + 1));
+            break;
         }
-        i++;
+        else
+            cmds.push_back(ss.substr(i,cut - i));
+        i = cut;
         // if (i == 512)
         // {
         //         cmds.pop_back();
         // }
         
     }
+    
     return cmds;
 }
 
@@ -69,7 +59,7 @@ int exec_cmds(std::string main_cmd)
 int add_cmds(std::vector<std::string> cmds)
 {
     // prefix
-    if (exec_cmds(cmds[0]) == 1)
+    if (exec_cmds(cmds[0]) == -1)
     {
         std::string first_cmd = cmds[0];
         std::cout<<first_cmd;
@@ -101,26 +91,26 @@ int add_cmds(std::vector<std::string> cmds)
     
 }
 
-    // stock user information
-void    user_list()
-{
-    std::vector<std::string> user;
+// stock user information
+// void    user_list(std::vector<std::string> user)
+// {
+//     struct client client;
 
-    // fd
-    std::string user_fd = user[0];
-    //hostname
-    std::string user_host = user[1];
-    // nickname
-    std::string user_nick = user[2];
-    // username
-    std::string user_name = user[3];
-    // realname
-    std::string user_real = user[4];
-    
-}
+//     // fd
+//     client.user_fd = user[0];
+//     //hostname
+//     client.user_host = user[1];
+//     // nickname
+//     client.user_nick = user[2];
+//     // username
+//     client.user_name = user[3];
+//     // realname
+//     client.user_real = user[4];
+// }
+
 void user_register()
 {
-    // verifier si la personne est bien inscrite et si on l'inscrit ou pas 
+    // verify if the user is register or not and if not if tjey can be add on the channel
 }
 void quit_cmd()
 {
@@ -162,8 +152,6 @@ void error()
 {
 
 }
-// recuperer ca et les stocker et ajouter une duree de vie 
-// ne pas faire de buffer partager
 
 void    user_cmd(std::vector<std::string> cmds, size_t i)
 {
@@ -196,46 +184,3 @@ void main_user(char **av)
     i = add_cmds(cmds);
     user_cmd(cmds, i);
 }
-// numeric replies
-// socket et FD
-// TCP est un flux non-bloquant et poll(), le serveur surveille tout le monde sans rester à attendre une seule personne.
-// 1. Observer le protocole
-// Relisez le sujet et choisissez votre client de référence. Observe ce qu'il envoie à la connexion, avec nc qui écoute à la place du serveur ou avec les logs bruts du client.
-
-// 2. Concevoir la fiche Client
-// Liste sur papier ce qu'il faut retenir : fd, hostname, nickname, username, realname, état d'inscription, données reçues en attente et données à envoyer. Chaque client a ses propres buffers.
-
-// 3. Reconstituer les lignes
-// Le buffer est une boîte aux lettres : tu accumules les morceaux et tu ne retires que les lignes complètes. Le reste attend la suite.
-
-// Teste une ligne coupée, plusieurs lignes d'un coup et une ligne vide. Réfléchis aussi au cas d'une ligne trop longue. nc envoie souvent \n seul (nc -C envoie généralement \r\n), donc décidez si vous tolérez les deux.
-
-// 4. Parser une ligne
-// Le but est de la transformer en une commande et une liste de paramètres. Le parseur découpe, il n'exécute rien. Teste les espaces multiples, le : final, l'absence de paramètres et la casse de la commande.
-
-// 5. Aiguiller les commandes (dispatch)
-// C'est le standardiste : selon le nom de la commande, il appelle le bon traitement. Gère les commandes inconnues et celles envoyées avant la fin de l'inscription.
-
-// 6. Inscrire le client
-
-// PASS : le mot de passe, à envoyer avant de terminer l'inscription
-// NICK : un pseudo valide et unique, sans tenir compte de la casse
-// USER : le username et le realname
-// Le message de bienvenue 001 (puis généralement 002 à 004) part une seule fois, quand toutes les conditions sont réunies.
-// NICK et USER peuvent arriver dans un ordre différent.
-// Ton client de référence enverra peut-être CAP en premier : vérifie qu'il ne reste pas bloqué.
-
-// 7. Gérer la vie du client
-
-// PING / PONG
-// PRIVMSG vers un utilisateur, puis vers un channel avec ta mate
-// QUIT et les déconnexions brutales : le client doit disparaître partout, y compris des channels, des listes d'opérateurs et des invitations.
-// Un changement de pseudo après l'inscription doit être annoncé aux personnes concernées.
-
-// 8. Tester l'ensemble
-// Teste avec plusieurs clients à la fois. Avec nc, utilise Ctrl+D pour envoyer une commande en plusieurs morceaux. Coupe aussi une connexion au milieu d'une commande, puis lance Valgrind.
-
-
-
-
-
