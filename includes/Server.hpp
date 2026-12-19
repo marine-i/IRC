@@ -35,6 +35,9 @@ class Server
 		void	handleMessage(int fd, std::string& msg);
 		void	setPollout(int fd, bool enable);
 		void	sendMessage(int fd);
+		void	sendToClient(int fd, const std::string& msg);
+		std::string&	getPassword();
+		Client	*getClient(int fd);
 
 	public:
 		Server(int port, const std::string& password);

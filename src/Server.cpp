@@ -30,6 +30,22 @@ Server::~Server()
 	std::cout << "[Server] byyyyyyyy " << std::endl;
 }
 
+std::string&	Server::getPassword()
+{
+	return _password;
+}
+
+Client*	Server::getClient(int fd)
+{
+	std::map<int, Client>::iterator it;
+	it = _clients.find(fd);
+
+	if (it == _clients.end())
+		return NULL;
+
+	return &it->second;
+}
+
 void	Server::initServer()
 {
 	std::memset(&_serverAdrr, 0, sizeof(_serverAdrr));
@@ -111,6 +127,18 @@ void	Server::setPollout(int fd, bool enable)
 	}
 }
 
+void	Server::sendToClient(int fd, const std::string& msg)
+{
+	std::map<int, Client>::iterator it;
+	it = _clients.find(fd);
+
+	if (it == _clients.end() || msg.empty())
+		return ;
+
+	it->second.getSendBuffer() += msg;
+	setPollout(fd, true);
+}
+
 void	Server::sendMessage(int fd)
 {
 	std::map<int, Client>::iterator it;
@@ -154,6 +182,7 @@ void	Server::handleMessage(int fd, std::string& msg)
 			disconnectClient(fd);
 			return;
 		}
+
 		cmd = msg.substr(0, limit);
 		msg.erase(0, limit + 2);
 		if (cmd.empty())
@@ -165,8 +194,7 @@ void	Server::handleMessage(int fd, std::string& msg)
 		if (!it->second.getAuth())
 		{
 			it->second.modifAuth();
-			it->second.getSendBuffer() += "Welcome to IRC serv !\r\n";
-			setPollout(fd, true);
+			sendToClient(fd, "Welcome to IRC serv !\r\n");
 		}
 	}
 }
@@ -204,7 +232,7 @@ void	Server::recvMessage(int fd)
 	}
 }
 
-void	Server::disconnectClient(int fd)
+void	Server::disconnectClient(int fd) // ajouter channel
 {
 	if (fd < 0 || fd == _serverFd)
 		return ;
@@ -234,7 +262,6 @@ void Server::removeDisconnectedClients()
 			it++;
 	}
 }
-
 
 void	Server::handlePoll()
 {
