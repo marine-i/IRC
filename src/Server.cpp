@@ -30,7 +30,7 @@ Server::~Server()
 	std::cout << "[Server] byyyyyyyy " << std::endl;
 }
 
-std::string&	Server::getPassword()
+const std::string&	Server::getPassword() const
 {
 	return _password;
 }
@@ -44,6 +44,30 @@ Client*	Server::getClient(int fd)
 		return NULL;
 
 	return &it->second;
+}
+
+Channel*	Server::getChannel(const std::string& channel)
+{
+	std::map<std::string, Channel>::iterator it;
+	it = _channels.find(channel);
+
+	if (it == _channels.end())
+		return NULL;
+
+	return &it->second;
+}
+
+Channel&	Server::createChannel(const std::string& channel)
+{
+	Channel	newChannel(channel);
+	_channels.insert(std::make_pair(channel, newChannel));
+
+	return _channels.find(channel)->second;
+}
+
+void	Server::removeChannel(const std::string& channel)
+{
+	_channels.erase(channel);
 }
 
 void	Server::initServer()
@@ -106,6 +130,8 @@ void	Server::acceptNewConnection()
 	_pollFds.push_back(newClientPollFd);
 
 	std::cout << "[Server] New client connected on fd: " << clientFd << std::endl;
+	Channel& testChannel = createChannel("#test");
+	testChannel.addMember(getClient(clientFd));
 
 }
 
@@ -137,6 +163,26 @@ void	Server::sendToClient(int fd, const std::string& msg)
 
 	it->second.getSendBuffer() += msg;
 	setPollout(fd, true);
+}
+
+void	Server::sendToChannel(const std::string& channelName, const std::string& msg, int exeptFd)
+{
+	Channel* channel = getChannel(channelName);
+	if (!channel)
+		return;
+
+	const std::map<int, Client*>& members = channel->getMembers();
+
+	std::map<int, Client*>::const_iterator it;
+	// (void)members;
+	std::cout << "tessst\n";
+	for (it = members.begin(); it != members.end() ; it++)
+	{
+		if (it->first != exeptFd)
+			sendToClient(it->first, msg);
+	}
+	
+	
 }
 
 void	Server::sendMessage(int fd)
@@ -191,11 +237,12 @@ void	Server::handleMessage(int fd, std::string& msg)
 		std::cout << "[Server] Message reçu: " << cmd << std::endl; // a retirer et envoie a client pour gerer la commande 
 		std::map<int, Client>::iterator it;
 		it = _clients.find(fd);
-		if (!it->second.getAuth())
+		if (!it->second.getAuth()) // verif name nick user
 		{
 			it->second.modifAuth();
 			sendToClient(fd, "Welcome to IRC serv !\r\n");
 		}
+		sendToChannel("#test", cmd + "\r\n", fd); // test a retirer 
 	}
 }
 
@@ -236,6 +283,26 @@ void	Server::disconnectClient(int fd) // ajouter channel
 {
 	if (fd < 0 || fd == _serverFd)
 		return ;
+
+	Client* client = getClient(fd);
+	if (client)
+	{
+		std::map<std::string, Channel>::iterator it;
+		it = _channels.begin();
+		while (it != _channels.end())
+		{
+			it->second.removeMember(client);
+			it->second.removeInvited(client);
+			if (it->second.isEmpty())
+			{
+				std::map<std::string, Channel>::iterator rm = it;
+				it++;
+				_channels.erase(rm);
+			}
+			else
+				it++;
+		}
+	}
 
 	for (size_t i = 0; i < _pollFds.size(); i++)
 	{
