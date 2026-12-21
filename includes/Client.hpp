@@ -53,7 +53,8 @@ class Client
     bool                getNextLine(std::string &line);
     void                queueMessage(const std::string &msg);
     bool                hasPendingData() const;
-    const std::string   &getSendBuffer() const;
+    std::string			&getSendBuffer();
+	std::string			&getRecvBuffer();
     void                clearOctet(size_t nb);
     int                 getFd() const;
     const std::string&  getHostname() const;
@@ -86,44 +87,5 @@ void                     kick(Client &client, const std::vector<std::string> &cm
 void                     invite(Client &client, const std::vector<std::string> &cmds, size_t i);
 void                     mode(Client &client, const std::vector<std::string> &cmds, size_t i);
 void                     topic(Client &client, const std::vector<std::string> &cmds, size_t i);
-
-//class Marine
-class Client
-{
-    private:
-        int         _fd;
-        std::string _recvBuffer;
-        std::string _sendBuffer;
-		bool		_auth;
-
-    public:
-        Client(int fd) : _fd(fd), _auth(false) {}
-
-        int getFd() const
-        {
-            return _fd;
-        }
-
-        std::string& getRecvBuffer()
-        {
-            return _recvBuffer;
-        }
-
-		bool getAuth()
-		{
-			return _auth;
-		}
-
-		void modifAuth()
-		{
-			_auth = !_auth;
-		}
-
-        std::string& getSendBuffer()
-        {
-            return _sendBuffer;
-        }
-};
-
 
 #endif

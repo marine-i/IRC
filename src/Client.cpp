@@ -176,9 +176,14 @@ bool Client::hasPendingData() const
     return (!_sendBuffer.empty());
 }
 
-const std::string &Client::getSendBuffer() const
+std::string &Client::getSendBuffer()
 {
     return (_sendBuffer);
+}
+
+std::string	&Client::getRecvBuffer()
+{
+	return _recvBuffer;
 }
 
 void Client::setWelcomeSent(bool value)
