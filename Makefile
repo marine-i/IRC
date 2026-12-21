@@ -8,9 +8,9 @@ INCDIR = includes/
 SRCDIR = src/
 OBJDIR = obj/
 
-HEADERS = $(INCDIR)Server.hpp
+HEADERS = $(INCDIR)Server.hpp $(INCDIR)Client.hpp $(INCDIR)Channel.hpp
 
-SRCS = main.cpp Server.cpp
+SRCS = main.cpp Server.cpp Client.cpp Channel.cpp
 
 SRCS_WITH_SRCDIR = $(addprefix $(SRCDIR),$(SRCS))
 OBJS = $(patsubst $(SRCDIR)%.cpp, $(OBJDIR)%.o, $(SRCS_WITH_SRCDIR))
