@@ -1,9 +1,9 @@
 #include "Channel.hpp"
 #include "Client.hpp"
 
-Channel::Channel(): _inviteOnly(false){}
+Channel::Channel(): _inviteOnly(false), _topicRestricted(false), _userLimit(0){}
 
-Channel::Channel(const std::string& name) : _name(name), _inviteOnly(false){}
+Channel::Channel(const std::string& name) : _name(name), _inviteOnly(false), _topicRestricted(false), _userLimit(0){}
 
 Channel::~Channel(){}
 
@@ -61,13 +61,14 @@ bool Channel::isEmpty() const
 
 bool Channel::addOperator(Client* client)
 {
-	if(!client || !isMember)
+	if(!client || !isMember(client))
 		return false;
-	if(!isOperator(client))
+	if(isOperator(client))
 		return false;
 	_operators[client->getFd()] = client;
 	return(true);
 }
+
 bool Channel::removeOperator(Client* client)
 {
 	if(!isOperator(client))
@@ -84,10 +85,12 @@ const std::string& Channel::getTopic() const
 {
 	return _topic;
 }
+
 void Channel::setTopic(const std::string& topic)
 {
 	_topic = topic;
 }
+
 bool Channel::addInvited(Client* client)
 {
 	if(!client || isMember(client))
@@ -95,9 +98,10 @@ bool Channel::addInvited(Client* client)
 	if(isInvited(client))
 		return false;
 
-	_invited[client->getFd() = client];
+	_invited[client->getFd()] = client;
 	return true;
 }
+
 bool Channel::removeInvited(Client* client)
 {
 	if(!isInvited(client))
@@ -117,12 +121,81 @@ bool Channel::isInviteOnly() const
 {
 	return _inviteOnly;
 }
+
 void Channel::setInviteOnly(bool inviteOnly)
 {
 	_inviteOnly = inviteOnly;
 }
 
+//mode #general +t : true, mode #general -t false
+//only generator can change the topic
 
+bool Channel::isTopicRestricted() const
+{
+	return _topicRestricted;
+}
 
+void Channel::setTopicRestricted(bool topicRestricted)
+{
+	_topicRestricted = topicRestricted;
+}
 
-//bool Channel::haskey() const{}
+//mode #general +k : true, mode #general -k false
+//password require to join the channel
+const std::string& Channel::getKey() const
+{
+	return _key;
+}
+
+bool Channel::haskey() const
+{
+	if(_key.empty())
+		return false;
+	else
+		return true;
+}
+
+void Channel::setKey(const std::string& key)
+{
+	_key = key;
+}
+
+void Channel::removeKey()
+{
+	_key.clear();
+}
+
+//mode #general +l : true, mode #general -l false
+//number of user is limited to join the channel(or not)
+std::size_t Channel::getUserLimit() const
+{
+	return _userLimit;
+}
+
+void Channel::setUserLimit(std::size_t limit)
+{
+	_userLimit = limit;
+}
+
+void Channel::removeUserLimit()
+{
+	_userLimit = 0;
+}
+
+bool Channel::hasUserLimit() const
+{
+	if(!_userLimit)
+		return false;
+	else
+		return true;
+}
+
+bool Channel::isFull() const
+{
+	if(!hasUserLimit())
+		return false;
+	if( _members.size() >= _userLimit)
+		return true;
+	else
+		return false;
+}
