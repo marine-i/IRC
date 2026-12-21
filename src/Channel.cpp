@@ -61,7 +61,7 @@ bool Channel::isEmpty() const
 
 bool Channel::addOperator(Client* client)
 {
-	if(!client || !isMember)
+	if(!client || !isMember(client))
 		return false;
 	if(!isOperator(client))
 		return false;
@@ -95,7 +95,7 @@ bool Channel::addInvited(Client* client)
 	if(isInvited(client))
 		return false;
 
-	_invited[client->getFd() = client];
+	_invited[client->getFd()] = client;
 	return true;
 }
 bool Channel::removeInvited(Client* client)
