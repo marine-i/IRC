@@ -1,4 +1,4 @@
-#ifndef CHANNEL_HPP
+#ifndef CHANNNEL_HPP
 # define CHANNEL_HPP
 
 #include<map>
