@@ -120,7 +120,7 @@ void	Server::acceptNewConnection()
 	}
 
 	// Ajouter Client a map
-	Client	newClient(clientFd);
+	Client	newClient(clientFd, this);
 	_clients.insert(std::make_pair(clientFd, newClient));
 
 	pollfd	newClientPollFd;
@@ -231,10 +231,14 @@ void	Server::handleMessage(int fd, std::string& msg)
 
 		cmd = msg.substr(0, limit);
 		msg.erase(0, limit + 2);
-		if (cmd.empty())
-			continue;
-		
-		
+
+		Client *client = getClient(fd);
+		if (!client)
+			return;
+
+		mainUser(*client, cmd, _password, _clients);
+		if (!client->getSendBuffer().empty())
+    		setPollout(fd, true);
 		//std::cout << "[Server] Message reçu: " << cmd << std::endl; // a retirer et envoie a client pour gerer la commande 
 		//std::map<int, Client>::iterator it;
 		//it = _clients.find(fd);

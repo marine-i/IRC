@@ -1,4 +1,6 @@
 #include "../includes/Client.hpp"
+#include "../includes/Server.hpp"
+
 
 // get and set all user's info
 Client::Client() :
@@ -15,7 +17,7 @@ Client::Client() :
 {
 }
 
-Client::Client(int fd) :
+Client::Client(int fd, Server *server) :
     _fd(fd),
     _hostname("hostname"),
     _nickname(""),
@@ -25,7 +27,8 @@ Client::Client(int fd) :
     _welcomeSent(false),
     _quit(false),
     _recvBuffer(""),
-    _sendBuffer("")
+    _sendBuffer(""), 
+    _server(server)
 {
 }
 
@@ -39,7 +42,8 @@ Client::Client(const Client &user) :
     _welcomeSent(user._welcomeSent),
     _quit(user._quit),
     _recvBuffer(user._recvBuffer),
-    _sendBuffer(user._sendBuffer)
+    _sendBuffer(user._sendBuffer), 
+    _server(user._server)
 {
 }
 
@@ -167,8 +171,7 @@ bool Client::getNextLine(std::string &line)
 
 void Client::queueMessage(const std::string &msg)
 {
-    _sendBuffer += msg;
-    _sendBuffer += "\r\n";
+    _server->sendToClient(_fd, msg + "\r\n");
 }
 
 bool Client::hasPendingData() const

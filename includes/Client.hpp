@@ -10,6 +10,8 @@
 #include <cctype>
 #include <map>
 
+class Server;
+
 #define SERVER_NAME     "ircserv"
 #define NICK_MAX_LEN    30
 
@@ -26,11 +28,12 @@ class Client
     bool        _quit;
     std::string _recvBuffer;
     std::string _sendBuffer;
+    Server*     _server;
 
 
     public:
     Client();
-    Client(int fd);
+    Client(int fd, Server *server);
     Client(const Client &user);
     Client &operator=(const Client &user);
     ~Client();
