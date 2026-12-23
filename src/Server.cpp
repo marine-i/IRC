@@ -130,16 +130,13 @@ void	Server::acceptNewConnection()
 	_pollFds.push_back(newClientPollFd);
 
 	std::cout << "[Server] New client connected on fd: " << clientFd << std::endl;
-	Channel& testChannel = createChannel("#test");
-	testChannel.addMember(getClient(clientFd));
-
 }
 
 void	Server::setPollout(int fd, bool enable)
 {
 	if (fd < 0 || fd == _serverFd)
 		return;
-	
+
 	for (size_t i = 0; i < _pollFds.size(); i++)
 	{
 		if (fd == _pollFds[i].fd)
@@ -174,15 +171,11 @@ void	Server::sendToChannel(const std::string& channelName, const std::string& ms
 	const std::map<int, Client*>& members = channel->getMembers();
 
 	std::map<int, Client*>::const_iterator it;
-	// (void)members;
-	std::cout << "tessst\n";
 	for (it = members.begin(); it != members.end() ; it++)
 	{
 		if (it->first != exeptFd)
 			sendToClient(it->first, msg);
 	}
-	
-	
 }
 
 void	Server::sendMessage(int fd)
@@ -199,9 +192,10 @@ void	Server::sendMessage(int fd)
 			return;
 		}
 		ssize_t bytesSent = send(fd, sendMsg.c_str(), sendMsg.size(), 0);
-		if (bytesSent == -1)
+		if (bytesSent < 0)
+			return;
+		if (bytesSent == 0)
 		{
-			std::cerr << "[Server] Failed to send message\n";
 			disconnectClient(fd);
 			return;
 		}
@@ -213,7 +207,6 @@ void	Server::sendMessage(int fd)
 			return;
 		}
 	}
-
 }
 
 void	Server::handleMessage(int fd, std::string& msg)
@@ -237,18 +230,18 @@ void	Server::handleMessage(int fd, std::string& msg)
 			return;
 
 		mainUser(*client, cmd, _password, _clients);
+
 		if (!client->getSendBuffer().empty())
-    		setPollout(fd, true);
-		//std::cout << "[Server] Message reçu: " << cmd << std::endl; // a retirer et envoie a client pour gerer la commande 
-		//std::map<int, Client>::iterator it;
-		//it = _clients.find(fd);
-		//if (!it->second.getAuth()) // verif name nick user
-		//{
-		//	it->second.modifAuth();
-		//	sendToClient(fd, "Welcome to IRC serv !\r\n");
-		//}
-		//sendToChannel("#test", cmd + "\r\n", fd); // test a retirer 
+			setPollout(fd, true);
+
+		if (client->wantsQuit())
+		{
+			disconnectClient(fd);
+			return;
+		}
 	}
+	if (msg.size() > 510)
+		disconnectClient(fd);
 }
 
 void	Server::recvMessage(int fd)
@@ -256,12 +249,8 @@ void	Server::recvMessage(int fd)
 	char	buffer[BUFSIZE];
 
 	ssize_t	bytesRead = recv(fd, buffer, BUFSIZE, 0);
-	if (bytesRead == -1)
-	{
-		std::cerr << "[Server] Recv error\n";
-		disconnectClient(fd);
+	if (bytesRead < 0)
 		return;
-	}
 	else if (bytesRead == 0) // deconnection
 	{
 		disconnectClient(fd);
@@ -388,4 +377,9 @@ void	Server::run()
 	initServer();
 	listenPort();
 	handlePoll();
+}
+
+Client*	Server::getClientByNickname(const std::string& nickname)
+{
+	return findByNick(nickname, _clients);
 }

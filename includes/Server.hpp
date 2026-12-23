@@ -54,6 +54,7 @@ class Server
 		Channel&			createChannel(const std::string& channel);
 		void				removeChannel(const std::string& channel);
 		void				sendToChannel(const std::string& channelName, const std::string& msg, int exeptFd);
+		Client*				getClientByNickname(const std::string& nickname);
 
 };
 
