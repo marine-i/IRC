@@ -1,4 +1,4 @@
-NAME = testChannel
+NAME = ircserv
 
 CXX = c++
 
