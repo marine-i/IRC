@@ -275,7 +275,7 @@ void	Server::recvMessage(int fd)
 		std::string line;
 		while (c.getNextLine(line))
 		{
-			mainUser(c, line, _password, _clients);
+			mainUser(c, line, _password, _clients, _channels);
 			if (c.wantsQuit())
 				break;
 		}
@@ -349,17 +349,15 @@ void	Server::handlePoll()
 
 	while (g_signal)
 	{
-		int status = poll(&_pollFds[0], _pollFds.size(), -1);
 		for (std::map<int, Client>::iterator it = _clients.begin(); it != _clients.end(); ++it)
     		setPollout(it->first, it->second.hasPendingData());
+		int status = poll(&_pollFds[0], _pollFds.size(), -1);
 		if (!g_signal)
 			break;
 		if (status == -1)
 			throw std::runtime_error("[Server] Poll error");
-
 		if (status == 0)
 			continue;
-		
 		size_t nbFds =  _pollFds.size();
 		for (size_t i = 0; i < nbFds; i++)
 		{

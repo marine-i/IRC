@@ -1,6 +1,9 @@
 #ifndef CLIENT_HPP
 #define CLIENT_HPP
 
+#include "Channel.hpp"
+#include "Server.hpp"
+
 #include <sstream>
 #include <iostream>
 #include <vector>
@@ -10,9 +13,12 @@
 #include <cctype>
 #include <map>
 
+
 #define SERVER_NAME     "ircserv"
 #define NICK_MAX_LEN    30
 
+class Server;
+class Channel;
 class Client
 {
     private:
@@ -53,7 +59,7 @@ class Client
     bool                getNextLine(std::string &line);
     void                queueMessage(const std::string &msg);
     bool                hasPendingData() const;
-    const std::string   &getSendBuffer() const;
+    std::string         &getRecvBuffer();
     void                clearOctet(size_t nb);
     int                 getFd() const;
     const std::string&  getHostname() const;
@@ -66,9 +72,9 @@ std::vector<std::string> splitCmds(const std::string &av);
 int                      execCmds(std::string main_cmd);
 int                      addCmds(const std::vector<std::string> &cmds);
 void                     userCmd(Client &client, const std::vector<std::string> &cmds, size_t i,
-                                 const std::string &password, std::map<int, Client> &clients);
+                                 const std::string &password, std::map<int, Client> &clients, std::map<std::string, Channel> &channels);
 void                     mainUser(Client &client, const std::string &line,
-                                  const std::string &password, std::map<int, Client> &clients);
+                                  const std::string &password, std::map<int, Client> &clients, std::map<std::string, Channel> &channels);
 
 void                     userRegister(Client &client);
 void                     passCmd(Client &client, const std::vector<std::string> &cmds, size_t i,
@@ -79,7 +85,7 @@ void                     userInfoCmd(Client &client, const std::vector<std::stri
 void                     pingCmd(Client &client, const std::vector<std::string> &cmds, size_t i);
 void                     quitCmd(Client &client, const std::vector<std::string> &cmds, size_t i);
 void                     privmsg(Client &client, const std::vector<std::string> &cmds, size_t i,
-                                 std::map<int, Client> &clients);
+                                 std::map<int, Client> &clients,std::map<std::string, Channel> &channels);
 void                     join(Client &client, const std::vector<std::string> &cmds, size_t i);
 void                     part(Client &client, const std::vector<std::string> &cmds, size_t i);
 void                     kick(Client &client, const std::vector<std::string> &cmds, size_t i);

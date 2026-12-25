@@ -148,7 +148,7 @@ bool Client::isRegistered() const
 
 void Client::addData(const std::string &data)
 {
-    _recvBuffer += data;
+        _recvBuffer += data;
 }
 
 bool Client::getNextLine(std::string &line)
@@ -176,7 +176,7 @@ bool Client::hasPendingData() const
     return (!_sendBuffer.empty());
 }
 
-const std::string &Client::getSendBuffer() const
+std::string &Client::getRecvBuffer()
 {
     return (_sendBuffer);
 }
@@ -353,6 +353,7 @@ void passCmd(Client &client, const std::vector<std::string> &cmds, size_t i, con
     if (cmds[i + 1] != password)
     {
         reply(client, "464", ":Password incorrect");
+        client.setQuit(true);
         return;
     }
     client.setHasPass(true);
@@ -412,11 +413,14 @@ void pingCmd(Client &client, const std::vector<std::string> &cmds, size_t i)
     client.queueMessage(":" SERVER_NAME " PONG " SERVER_NAME " :" + cmds[i + 1]);
 }
 
-void quitCmd(Client &client, const std::vector<std::string> &cmds, size_t i)
+// quit a bien faire et ajouter au serveur et bien verifier les pipes tourne en boucle malgre le quit irssi (broken pipe) write failed (0/2)
+// commande apres passe peut etre pas de return
+void quitCmd(Client &client, const std::vector<std::string> &cmds, size_t i) 
 {
     std::string reason = "Client Quit";
     if (cmds.size() >= i + 2)
         reason = cmds[i + 1];
+    client.queueMessage("ERROR :Closing Link: " + client.getHostname() + " (" + reason + ")");
     client.setQuit(true);
 }
 
@@ -431,8 +435,9 @@ static Client *findByNick(const std::string &nick, std::map<int, Client> &client
 }
 
 void privmsg(Client &client, const std::vector<std::string> &cmds, size_t i,
-             std::map<int, Client> &clients)
+             std::map<int, Client> &clients, std::map<std::string, Channel> &channels)
 {
+    
     if (cmds.size() < i + 2 || cmds[i + 1].empty())
     {
         reply(client, "411", ":No recipient given (PRIVMSG)");
@@ -452,11 +457,29 @@ void privmsg(Client &client, const std::vector<std::string> &cmds, size_t i,
             continue;
         if (name[0] == '#' || name[0] == '&')
         {
+            std::map<std::string, Channel>::iterator it = channels.find(name);
+            if (it == channels.end())
+            {
+                reply(client, "403", name + " :No such channel");
+                continue;
+            }
+            Channel &chan = it->second;
+            if (!chan.isMember(&client))
+            {
+                reply(client, "404", name + " :Cannot send to channel");
+                continue;
+            }
+            const std::map<int, Client*> &members = chan.getMembers();
+            for (std::map<int, Client*>::const_iterator mit = members.begin(); mit != members.end(); ++mit)
+            {
+                if (mit->first != client.getFd())
+                    mit->second->queueMessage(":" + mask + " PRIVMSG " + name + " :" + cmds[i + 2]);
+            }
             continue;
         }
         Client *dest = findByNick(name, clients);
         if (!dest)
-            break;
+            reply(client, "401", name + " :No such nick/channel");
         else
             dest->queueMessage(":" + mask + " PRIVMSG " + name + " :" + cmds[i + 2]);
     }
@@ -490,7 +513,7 @@ void topic(Client &, const std::vector<std::string> &, size_t)
 }
 
 void    userCmd(Client &client, const std::vector<std::string> &cmds, size_t i,
-                const std::string &password, std::map<int, Client> &clients)
+                const std::string &password, std::map<int, Client> &clients, std::map<std::string, Channel> &channels)
 {
     int nb = execCmds(cmds[i]);
 
@@ -505,7 +528,7 @@ void    userCmd(Client &client, const std::vector<std::string> &cmds, size_t i,
         return;
     }
     if (nb == 0)
-        privmsg(client, cmds, i, clients);
+        privmsg(client, cmds, i, clients, channels);
     else if (nb == 1)
         join(client, cmds, i);
     else if (nb == 2)
@@ -531,12 +554,12 @@ void    userCmd(Client &client, const std::vector<std::string> &cmds, size_t i,
 }
 
 void mainUser(Client &client, const std::string &line,
-              const std::string &password, std::map<int, Client> &clients)
+              const std::string &password, std::map<int, Client> &clients, std::map<std::string, Channel> &channels)
 {
     std::vector<std::string> cmds = splitCmds(line);
     int i = addCmds(cmds);
 
     if (i < 0)
         return;
-    userCmd(client, cmds, static_cast<size_t>(i), password, clients);
+    userCmd(client, cmds, static_cast<size_t>(i), password, clients,channels);
 }
