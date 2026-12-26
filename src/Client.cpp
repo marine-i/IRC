@@ -166,8 +166,8 @@ bool Client::getNextLine(std::string &line)
     _recvBuffer.erase(0, pos + 1);
     if (!line.empty() && line[line.size() - 1] == '\r')
         line.erase(line.size() - 1);
-    if (line.size() > 510)
-        line.resize(510);
+    // if (line.size() > 510)
+    //     line.resize(510);
     return (true);
 }
 

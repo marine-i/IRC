@@ -209,41 +209,6 @@ void	Server::sendMessage(int fd)
 	}
 }
 
-void	Server::handleMessage(int fd, std::string& msg)
-{
-	std::string	cmd;
-	std::size_t	limit;
-
-	while ((limit = msg.find("\r\n")) != std::string::npos)
-	{
-		if (limit > 510)
-		{
-			disconnectClient(fd);
-			return;
-		}
-
-		cmd = msg.substr(0, limit);
-		msg.erase(0, limit + 2);
-
-		Client *client = getClient(fd);
-		if (!client)
-			return;
-
-		mainUser(*client, cmd, _password, _clients);
-
-		if (!client->getSendBuffer().empty())
-			setPollout(fd, true);
-
-		if (client->wantsQuit())
-		{
-			disconnectClient(fd);
-			return;
-		}
-	}
-	if (msg.size() > 510)
-		disconnectClient(fd);
-}
-
 void	Server::recvMessage(int fd)
 {
 	char	buffer[BUFSIZE];
@@ -258,18 +223,37 @@ void	Server::recvMessage(int fd)
 	}
 	else
 	{
-		std::string message(buffer, bytesRead);
-		std::map<int, Client>::iterator it;
-		it = _clients.find(fd);
+		Client* c = getClient(fd);
 
-		if (it != _clients.end())
+		if (!c)
+			return;
+
+		c->addData(std::string(buffer, bytesRead));
+
+		std::string line;
+
+		while (c->getNextLine(line))
 		{
-			it->second.getRecvBuffer() += message;
-			handleMessage(fd, it->second.getRecvBuffer());
-			
-			// std::cout << "ici c'est le fd: " << it->second.getRecvBuffer() << std::endl;
-			// std::cout << "[Server] Message received from client fd " << fd << " : " << message;
+			if (line.size() > 510)
+			{
+				disconnectClient(fd);
+				return;
+			}
+
+			if (line.empty())
+				continue;
+
+			mainUser(*c, line, _password, _clients);
+
+			if (c->wantsQuit())
+			{
+				disconnectClient(fd);
+				return;
+			}
 		}
+
+		if (c->getRecvBuffer().size() > 511)
+			disconnectClient(fd);
 	}
 }
 

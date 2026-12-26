@@ -37,7 +37,6 @@ class Server
 		void	recvMessage(int fd);
 		void	disconnectClient(int fd);
 		void	removeDisconnectedClients();
-		void	handleMessage(int fd, std::string& msg);
 		void	setPollout(int fd, bool enable);
 		void	sendMessage(int fd);
 		
