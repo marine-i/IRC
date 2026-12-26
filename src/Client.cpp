@@ -13,7 +13,8 @@ Client::Client() :
     _welcomeSent(false),
     _quit(false),
     _recvBuffer(""),
-    _sendBuffer("")
+    _sendBuffer(""), 
+    _server(NULL)
 {
 }
 
@@ -61,6 +62,7 @@ Client &Client::operator=(const Client &user)
         _quit = user._quit;
         _recvBuffer = user._recvBuffer;
         _sendBuffer = user._sendBuffer;
+        _server = user._server;
     }
     return (*this);
 }
@@ -428,7 +430,7 @@ void quitCmd(Client &client, const std::vector<std::string> &cmds, size_t i)
     client.setQuit(true);
 }
 
-static Client *findByNick(const std::string &nick, std::map<int, Client> &clients)
+Client *findByNick(const std::string &nick, std::map<int, Client> &clients)
 {
     for (std::map<int, Client>::iterator it = clients.begin(); it != clients.end(); ++it)
     {
@@ -548,3 +550,9 @@ void mainUser(Client &client, const std::string &line,
         return;
     userCmd(client, cmds, static_cast<size_t>(i), password, clients);
 }
+
+Server*	Client::getServer() const
+{
+    return (_server);
+}
+
