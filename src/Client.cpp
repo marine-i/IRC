@@ -517,7 +517,7 @@ void    userCmd(Client &client, const std::vector<std::string> &cmds, size_t i,
     if (nb == 0)
         privmsg(client, cmds, i, clients);
     else if (nb == 1)
-        join(client, cmds, i);
+        cmdJoin(client, cmds, i);
     else if (nb == 2)
         part(client, cmds, i);
     else if (nb == 3)
@@ -525,11 +525,11 @@ void    userCmd(Client &client, const std::vector<std::string> &cmds, size_t i,
     else if (nb == 4)
         kick(client, cmds, i);
     else if (nb == 5)
-        invite(client, cmds, i);
+        cmdInvite(client, cmds, i);
     else if (nb == 6)
-        topic(client, cmds, i);
+        cmdTopic(client, cmds, i);
     else if (nb == 7)
-        mode(client, cmds, i);
+        cmdMode(client, cmds, i);
     else if (nb == 8)
         passCmd(client, cmds, i, password);
     else if (nb == 9)

@@ -10,7 +10,7 @@ OBJDIR = obj/
 
 HEADERS = $(INCDIR)Server.hpp $(INCDIR)Client.hpp $(INCDIR)Channel.hpp
 
-SRCS = main.cpp Server.cpp Client.cpp Channel.cpp
+SRCS = main.cpp Server.cpp Client.cpp Channel.cpp Commands.cpp
 
 SRCS_WITH_SRCDIR = $(addprefix $(SRCDIR),$(SRCS))
 OBJS = $(patsubst $(SRCDIR)%.cpp, $(OBJDIR)%.o, $(SRCS_WITH_SRCDIR))
