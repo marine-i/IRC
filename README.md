@@ -18,12 +18,9 @@ Main features include:
 - Per-client receive and send buffers.
 - Reconstruction of commands received across multiple packets.
 - Private messages between users and messages broadcast to channel members.
-- Channel creation, membership, invitations, topics and operators.
+- Channel creation, membership, invitations, topics and operator controls.
 - IRC numeric replies for common success and error cases.
 - Graceful client cleanup on `QUIT` or disconnection.
-
-> [!NOTE]
-> `KICK` is required by the ft_irc subject but is not currently enabled in the command dispatcher.
 
 ## Supported commands
 
@@ -36,6 +33,7 @@ Main features include:
 | `QUIT` | Leave the server. |
 | `JOIN` | Create or join a channel. |
 | `PRIVMSG` | Send a message to a user or a channel. |
+| `KICK` | Let a channel operator remove a member from the channel with an optional reason. |
 | `INVITE` | Invite a user to a channel. |
 | `TOPIC` | View or change a channel topic. |
 | `MODE` | View or update channel modes. |
@@ -156,6 +154,20 @@ TOPIC #general :TEST
 ```
 
 As Marie, send `TOPIC #general` to read the topic. The server should reply with `332 Marie #general :TEST`.
+
+### Test KICK
+
+As Marie, send `KICK #general Marine`. The server should return `482` because Marie is a regular member. Both users stay in the channel.
+
+As Marine, remove Marie from `#general`.
+
+```irc
+KICK #general Marie :Test removal
+```
+
+Both clients should receive the `KICK` message, including the reason. If you omit the reason, the server uses the operator's nickname.
+
+Marie stays connected to the server. From her terminal, send `TOPIC #general` to confirm that the server returns `442` because she is outside the channel. Then send `JOIN #general` to rejoin before testing the modes.
 
 ### Test individual modes
 
