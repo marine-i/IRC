@@ -74,8 +74,8 @@ void	Server::initServer()
 {
 	std::memset(&_serverAdrr, 0, sizeof(_serverAdrr));
 	_serverAdrr.sin_family = AF_INET;
-	_serverAdrr.sin_addr.s_addr = htonl(INADDR_LOOPBACK); // La fonction htonl() convertit un entier non signé hostlong depuis l'ordre des octets de l'hôte vers celui du réseau. 
-	_serverAdrr.sin_port = htons(this->_port); // convertit un entier court non signé hostshort depuis l'ordre des octets de l'hôte vers celui du réseau.
+	_serverAdrr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	_serverAdrr.sin_port = htons(this->_port);
 
 	this->_serverFd = socket(_serverAdrr.sin_family, SOCK_STREAM, 0);
 	if (this->_serverFd == -1)
@@ -83,14 +83,14 @@ void	Server::initServer()
 	std::cout << "[Server] Created server socket fd: " << this->_serverFd << std::endl;
 
 	int opt = 1;
-	int sockopt = setsockopt(this->_serverFd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)); // modifie les options de la socket, permet de reutiliser le meme port si on redemarre le server
+	int sockopt = setsockopt(this->_serverFd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
 	if (sockopt == -1)
 		throw std::runtime_error("[Server] Setsockopt error");
 
-	if (fcntl(this->_serverFd, F_SETFL, O_NONBLOCK) == -1) //modifie la socket pour permettre les appels non bloquant
+	if (fcntl(this->_serverFd, F_SETFL, O_NONBLOCK) == -1)
 		throw std::runtime_error("[Server] fcntl error");
 
-	int status = bind(this->_serverFd, (struct sockaddr *)&_serverAdrr, sizeof(_serverAdrr)); // affect la socket du server a la struct sockaddr
+	int status = bind(this->_serverFd, (struct sockaddr *)&_serverAdrr, sizeof(_serverAdrr));
 	if (status == -1)
 		throw std::runtime_error("[Server] Bind error");
 	std::cout << "[Server] Bound socket to localhost port " << this->_port<< std::endl;
@@ -112,7 +112,7 @@ void	Server::acceptNewConnection()
 		return ;
 	}
 
-	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == -1) //modifie la socket pour permettre les appels non bloquant
+	if (fcntl(clientFd, F_SETFL, O_NONBLOCK) == -1)
 	{
 		close(clientFd);
 		std::cerr << "[Server] Client fcntl error" << std::endl;
@@ -258,7 +258,7 @@ void	Server::recvMessage(int fd)
 		disconnectClient(fd);
 		return;
 	}
-	else if (bytesRead == 0) // deconnection
+	else if (bytesRead == 0)
 	{
 		disconnectClient(fd);
 		return;
@@ -289,7 +289,7 @@ void	Server::recvMessage(int fd)
 }
 
 
-void	Server::disconnectClient(int fd) // ajouter channel
+void	Server::disconnectClient(int fd)
 {
 	if (fd < 0 || fd == _serverFd)
 		return ;
@@ -363,7 +363,7 @@ void	Server::handlePoll()
 		{
 			if ((_pollFds[i].revents & POLLIN) )
 			{
-				if (_pollFds[i].fd == _serverFd) // ecoute le server
+				if (_pollFds[i].fd == _serverFd)
 					acceptNewConnection();
 				else
 					recvMessage(_pollFds[i].fd);
