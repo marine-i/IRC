@@ -85,12 +85,12 @@ void                     pingCmd(Client &client, const std::vector<std::string> 
 void                     quitCmd(Client &client, const std::vector<std::string> &cmds, size_t i);
 void                     privmsg(Client &client, const std::vector<std::string> &cmds, size_t i,
 								 std::map<int, Client> &clients);
-void                     join(Client &client, const std::vector<std::string> &cmds, size_t i);
+void                     cmdJoin(Client &client, const std::vector<std::string> &cmds, size_t i);
 void                     part(Client &client, const std::vector<std::string> &cmds, size_t i);
 void                     kick(Client &client, const std::vector<std::string> &cmds, size_t i);
-void                     invite(Client &client, const std::vector<std::string> &cmds, size_t i);
-void                     mode(Client &client, const std::vector<std::string> &cmds, size_t i);
-void                     topic(Client &client, const std::vector<std::string> &cmds, size_t i);
+void                     cmdInvite(Client &client, const std::vector<std::string> &cmds, size_t i);
+void                     cmdMode(Client &client, const std::vector<std::string> &cmds, size_t i);
+void                     cmdTopic(Client &client, const std::vector<std::string> &cmds, size_t i);
 
 Client					*findByNick(const std::string &nick, std::map<int, Client> &clients);
 
