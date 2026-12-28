@@ -129,7 +129,7 @@ void	Server::acceptNewConnection()
 	newClientPollFd.revents = 0;
 	_pollFds.push_back(newClientPollFd);
 
-	std::cout << "[Server] New client connected on fd: " << clientFd << std::endl;
+	std::cout << "[Server] TCP connection accepted on fd: " << clientFd << std::endl;
 }
 
 void	Server::setPollout(int fd, bool enable)
@@ -366,4 +366,77 @@ void	Server::run()
 Client*	Server::getClientByNickname(const std::string& nickname)
 {
 	return findByNick(nickname, _clients);
+}
+
+void	kick(Client &client, const std::vector<std::string> &cmds, size_t i)
+{
+	if(cmds.size() < i + 3)
+	{
+		client.queueMessage(":ircserv 461 " + client.getNickname()
+			+ " KICK :Not enough parameters");
+		return;
+	}
+
+	std::string chan = cmds[i + 1];
+	std::string name = cmds[i + 2];
+	std::string raison = client.getNickname();
+	Server* server = client.getServer();
+	Channel* channel = server->getChannel(chan);
+
+	if (chan.empty() || name.empty())
+	{
+		client.queueMessage(":ircserv 461 " + client.getNickname()
+			+ " KICK :Not enough parameters");
+		return;
+	}
+
+	if (cmds.size() >= i + 4)
+		raison = cmds[i + 3];
+
+	if(!channel)
+	{
+		client.queueMessage(":ircserv 403 " + client.getNickname()
+			+ " " + chan + " :No such channel");
+		return;
+	}
+
+	if(!channel->isMember(&client))
+	{
+		client.queueMessage(":ircserv 442 " + client.getNickname()
+			+ " " +  chan + " :You are not on that channel");
+		return;
+	}
+
+	Client* target = server->getClientByNickname(name);
+	if(!target)
+	{
+		client.queueMessage(":ircserv 401 " + client.getNickname()
+			+ " " + name + " :No such nick/channel");
+		return;
+	}
+
+	if(!channel->isOperator(&client))
+	{
+		client.queueMessage(":ircserv 482 " + client.getNickname()
+			+ " " + chan + " :You are not channel operator");
+		return;
+	}
+	if(!channel->isMember(target))
+	{
+		client.queueMessage(":ircserv 441 " + client.getNickname()
+			+ " " + name + " " + channel->getName()
+			+ " :They aren't on that channel");
+		return;
+	}
+
+	std::string prefix = ":" + client.getNickname()
+	+ "!" + client.getUsername()
+	+ "@" + client.getHostname();
+
+	std::string kickMsg = prefix + " KICK " + chan + " " + target->getNickname() + " :" + raison + "\r\n";
+	server->sendToChannel(chan, kickMsg, -1);
+
+	channel->removeMember(target);
+	if (channel->isEmpty())
+		server->removeChannel(chan);
 }

@@ -346,6 +346,7 @@ void userRegister(Client &client)
 	reply(client, "002", ":Your host is " SERVER_NAME ", running version 1.0");
 	reply(client, "003", ":This server was created today");
 	reply(client, "004", SERVER_NAME " 1.0 o itkol");
+	std::cout << "[Server] Client " << client.getNickname() << " successfully registered on fd: " << client.getFd() << std::endl;
 }
 
 void passCmd(Client &client, const std::vector<std::string> &cmds, size_t i, const std::string &password)
@@ -363,7 +364,7 @@ void passCmd(Client &client, const std::vector<std::string> &cmds, size_t i, con
 	if (cmds[i + 1] != password)
 	{
 		reply(client, "464", ":Password incorrect");
-		client.setQuit(true);
+		// client.setQuit(true);
 		return;
 	}
 	client.setHasPass(true);
@@ -514,8 +515,8 @@ void    userCmd(Client &client, const std::vector<std::string> &cmds, size_t i,
 		cmdJoin(client, cmds, i);
 	else if (nb == 2)
 		quitCmd(client, cmds, i);
-	//else if (nb == 3)
-	//	kick(client, cmds, i);
+	else if (nb == 3)
+		kick(client, cmds, i);
 	else if (nb == 4)
 		cmdInvite(client, cmds, i);
 	else if (nb == 5)

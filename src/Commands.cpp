@@ -170,7 +170,7 @@ void cmdInvite(Client &client, const std::vector<std::string> &cmds, size_t i)
 
 // Send invitation to the target
 	target->queueMessage(prefix + " INVITE " + target->getNickname()
-	+ " :" + channelName);
+	+ target->getNickname() + " :" + channelName);
 }
 
 
@@ -239,7 +239,6 @@ void cmdTopic(Client &client, const std::vector<std::string> &cmds, size_t i)
 	server->sendToChannel(channelName, topicMsg, -1);
 }
 
-//AJOUTER L'AFFICHAGE DES OPERATEURS 
 static void displayChannelModes(Client &client, Channel &channel)
 {
     std::string modes = "+";
