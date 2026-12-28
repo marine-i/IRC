@@ -254,7 +254,7 @@ std::vector<std::string> splitCmds(const std::string &av)
 int execCmds(std::string main_cmd)
 {
 	std::transform(main_cmd.begin(), main_cmd.end(), main_cmd.begin(), ::toupper);
-	std::string cmdsCheck[] = {"PRIVMSG", "JOIN", "PART", "QUIT", "KICK", "INVITE", "TOPIC", "MODE",
+	std::string cmdsCheck[] = {"PRIVMSG", "JOIN", "QUIT", "KICK", "INVITE", "TOPIC", "MODE",
 							   "PASS", "NICK", "USER", "PING", "PONG", "CAP"};
 	int total = sizeof(cmdsCheck) / sizeof(cmdsCheck[0]);
 	int j = -1;
@@ -493,33 +493,6 @@ void privmsg(Client &client, const std::vector<std::string> &cmds, size_t i,
 	}
 }
 
-void join(Client &, const std::vector<std::string> &, size_t)
-{
-
-}
-void part(Client &, const std::vector<std::string> &, size_t)
-{
-
-}
-
-void kick(Client &, const std::vector<std::string> &, size_t)
-{
-
-}
-void invite(Client &, const std::vector<std::string> &, size_t)
-{
-
-}
-
-void mode(Client &, const std::vector<std::string> &, size_t)
-{
-
-}
-void topic(Client &, const std::vector<std::string> &, size_t)
-{
-
-}
-
 void    userCmd(Client &client, const std::vector<std::string> &cmds, size_t i,
 				const std::string &password, std::map<int, Client> &clients)
 {
@@ -540,24 +513,22 @@ void    userCmd(Client &client, const std::vector<std::string> &cmds, size_t i,
 	else if (nb == 1)
 		cmdJoin(client, cmds, i);
 	else if (nb == 2)
-		part(client, cmds, i);
-	else if (nb == 3)
 		quitCmd(client, cmds, i);
+	//else if (nb == 3)
+	//	kick(client, cmds, i);
 	else if (nb == 4)
-		kick(client, cmds, i);
-	else if (nb == 5)
 		cmdInvite(client, cmds, i);
-	else if (nb == 6)
+	else if (nb == 5)
 		cmdTopic(client, cmds, i);
-	else if (nb == 7)
+	else if (nb == 6)
 		cmdMode(client, cmds, i);
-	else if (nb == 8)
+	else if (nb == 7)
 		passCmd(client, cmds, i, password);
-	else if (nb == 9)
+	else if (nb == 8)
 		nickCmd(client, cmds, i, clients);
-	else if (nb == 10)
+	else if (nb == 9)
 		userInfoCmd(client, cmds, i);
-	else if (nb == 11)
+	else if (nb == 10)
 		pingCmd(client, cmds, i);
 }
 

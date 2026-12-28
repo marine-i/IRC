@@ -46,7 +46,7 @@ void cmdJoin(Client &client, const std::vector<std::string> &cmds, size_t i)
 			+ " " +  channelName + " :Cannot join channel (+k)");
 		return;
 	}
-	//check mode +l
+	//check mode +l // ajouter le fait que si je set la limite je fais partir ceux en trop exemple : channel contient 3 client, je set la limite a 1 alors 2 clients se font sortir du channel(supprimer le client de la liste des personnes qui sont dans channel)
 	if(channel->isFull())
 	{
 		client.queueMessage(":ircserv 471 " + client.getNickname()
@@ -170,7 +170,7 @@ void cmdInvite(Client &client, const std::vector<std::string> &cmds, size_t i)
 
 // Send invitation to the target
 	target->queueMessage(prefix + " INVITE " + target->getNickname()
-	+ target->getNickname() + " :" + channelName);
+	+ " :" + channelName);
 }
 
 
@@ -239,6 +239,7 @@ void cmdTopic(Client &client, const std::vector<std::string> &cmds, size_t i)
 	server->sendToChannel(channelName, topicMsg, -1);
 }
 
+//AJOUTER L'AFFICHAGE DES OPERATEURS 
 static void displayChannelModes(Client &client, Channel &channel)
 {
     std::string modes = "+";

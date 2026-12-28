@@ -86,7 +86,6 @@ void                     quitCmd(Client &client, const std::vector<std::string> 
 void                     privmsg(Client &client, const std::vector<std::string> &cmds, size_t i,
 								 std::map<int, Client> &clients);
 void                     cmdJoin(Client &client, const std::vector<std::string> &cmds, size_t i);
-void                     part(Client &client, const std::vector<std::string> &cmds, size_t i);
 void                     kick(Client &client, const std::vector<std::string> &cmds, size_t i);
 void                     cmdInvite(Client &client, const std::vector<std::string> &cmds, size_t i);
 void                     cmdMode(Client &client, const std::vector<std::string> &cmds, size_t i);
