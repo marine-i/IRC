@@ -504,7 +504,7 @@ void    userCmd(Client &client, const std::vector<std::string> &cmds, size_t i,
 		reply(client, "421", cmds[i] + " :Unknown command");
 		return;
 	}
-	if (!client.isRegistered() && nb != 4 && nb < 7)
+	if (!client.isRegistered() && nb != 2 && nb < 7)
 	{
 		notRegistered(client);
 		return;

@@ -27,7 +27,7 @@ Server::~Server()
 	if (_serverFd >= 0)
 		close(_serverFd);
 
-	std::cout << "[Server] byyyyyyyye " << std::endl;
+	std::cout << "[Server] Closing server, bye !" << std::endl;
 }
 
 const std::string&	Server::getPassword() const
@@ -74,7 +74,7 @@ void	Server::initServer()
 {
 	std::memset(&_serverAdrr, 0, sizeof(_serverAdrr));
 	_serverAdrr.sin_family = AF_INET;
-	_serverAdrr.sin_addr.s_addr = htonl(INADDR_LOOPBACK); // La fonction htonl() convertit un entier non signé hostlong depuis l'ordre des octets de l'hôte vers celui du réseau. 
+	_serverAdrr.sin_addr.s_addr = htonl(INADDR_ANY); // La fonction htonl() convertit un entier non signé hostlong depuis l'ordre des octets de l'hôte vers celui du réseau. 
 	_serverAdrr.sin_port = htons(this->_port); // convertit un entier court non signé hostshort depuis l'ordre des octets de l'hôte vers celui du réseau.
 
 	this->_serverFd = socket(_serverAdrr.sin_family, SOCK_STREAM, 0);
@@ -93,7 +93,7 @@ void	Server::initServer()
 	int status = bind(this->_serverFd, (struct sockaddr *)&_serverAdrr, sizeof(_serverAdrr)); // affect la socket du server a la struct sockaddr
 	if (status == -1)
 		throw std::runtime_error("[Server] Bind error");
-	std::cout << "[Server] Bound socket to localhost port " << this->_port<< std::endl;
+	std::cout << "[Server] Bound socket to all interfaces" << this->_port<< std::endl;
 }
 
 void	Server::listenPort()
