@@ -93,7 +93,7 @@ void	Server::initServer()
 	int status = bind(this->_serverFd, (struct sockaddr *)&_serverAdrr, sizeof(_serverAdrr)); // affect la socket du server a la struct sockaddr
 	if (status == -1)
 		throw std::runtime_error("[Server] Bind error");
-	std::cout << "[Server] Bound socket to all interfaces" << this->_port<< std::endl;
+	std::cout << "[Server] Bound socket to all interfaces on port " << this->_port<< std::endl;
 }
 
 void	Server::listenPort()
